@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { Article } from '@/lib/types';
 import { contentSource } from '@/lib/cms';
 import { ArticleCard } from '@/components/ArticleCard';
@@ -10,43 +10,66 @@ import { Footer } from '@/components/Footer';
 
 function SearchContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const query = searchParams.get('q') || '';
   const [articles, setArticles] = useState<Article[]>([]);
   const [searchQuery, setSearchQuery] = useState(query);
+  const [inputValue, setInputValue] = useState(query);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (searchQuery) {
-      const fetchResults = async () => {
-        try {
-          setLoading(true);
-          let results = await contentSource.searchArticles(searchQuery);
-          if (Array.isArray(results)) {
-            // Check if user is logged into SQL course
-            const isUserLoggedIn = typeof window !== 'undefined' && !!localStorage.getItem('sql_course_user');
-            if (!isUserLoggedIn) {
-              results = results.filter((a) => a.category?.trim().toLowerCase() !== 'sql');
-            }
+    setSearchQuery(query);
+    setInputValue(query);
+  }, [query]);
+
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
+      setArticles([]);
+      return;
+    }
+
+    let cancelled = false;
+    const fetchResults = async () => {
+      try {
+        setLoading(true);
+        let results = await contentSource.searchArticles(trimmed);
+        if (Array.isArray(results)) {
+          // Check if user is logged into SQL course
+          const isUserLoggedIn = typeof window !== 'undefined' && !!localStorage.getItem('sql_course_user');
+          if (!isUserLoggedIn) {
+            results = results.filter((a) => a.category?.trim().toLowerCase() !== 'sql');
           }
+        }
+        if (!cancelled) {
           setArticles(Array.isArray(results) ? results : []);
-        } catch (error) {
-          console.error('Search failed:', error);
+        }
+      } catch (error) {
+        console.error('Search failed:', error);
+        if (!cancelled) {
           setArticles([]);
-        } finally {
+        }
+      } finally {
+        if (!cancelled) {
           setLoading(false);
         }
-      };
+      }
+    };
 
-      fetchResults();
-    }
+    fetchResults();
+    return () => {
+      cancelled = true;
+    };
   }, [searchQuery]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget as HTMLFormElement);
-    const q = formData.get('query') as string;
+    const q = inputValue.trim();
     setSearchQuery(q);
-    if (!q) {
+    if (q) {
+      router.replace(`/search?q=${encodeURIComponent(q)}`, { scroll: false });
+    } else {
+      router.replace('/search', { scroll: false });
       setArticles([]);
     }
   };
@@ -67,7 +90,8 @@ function SearchContent() {
               type="text"
               name="query"
               placeholder="Search by title, concepts, or keywords (e.g. CTEs, Dynamic Programming)..."
-              defaultValue={searchQuery}
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
               className="flex-1 px-3.5 py-2.5 bg-card-bg border border-card-border rounded-lg text-foreground placeholder:text-muted/50 focus:outline-none focus:border-foreground transition-colors text-sm"
             />
             <button

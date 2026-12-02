@@ -175,7 +175,10 @@ export async function GET(request: Request) {
     }
 
     if (resource === 'search') {
-      const q = url.searchParams.get('q') || '';
+      const q = (url.searchParams.get('q') || '').trim();
+      if (!q) {
+        return NextResponse.json([]);
+      }
       const docs = await sanityClient.fetch<SanityArticleDoc[]>(
         `*[_type == "post" && (
           title match $searchTerm ||
