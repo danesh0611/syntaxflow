@@ -1,6 +1,6 @@
 import { sanityClient } from './sanity';
 import type { Article, Category } from './types';
-import { getBaseUrl } from './utils';
+import { getBaseUrl, rankSearchResults } from './utils';
 
 // Lightweight projection for lists (Home, Directory, Search, Core Subjects)
 // Omitting htmlContent and body saves >95% bandwidth (reduces payload from ~5MB to ~70KB)
@@ -189,24 +189,28 @@ export const contentSource = {
   },
 
   async searchArticles(query: string): Promise<Article[]> {
+    const trimmed = query.trim();
+    if (!trimmed) return [];
+
     if (typeof window === 'undefined' && sanityClient) {
       try {
         const docs = await sanityClient.fetch<any[]>(
           `*[_type == "post" && (
             title match $searchTerm ||
+            slug.current match $searchTerm ||
             excerpt match $searchTerm ||
             pt::text(body) match $searchTerm ||
             htmlContent match $searchTerm ||
             category->title match $searchTerm ||
             tags[] match $searchTerm
           )] | order(publishedAt desc) {${articleListProjection}}`,
-          { searchTerm: `*${query}*` }
+          { searchTerm: `*${trimmed}*` }
         );
-        return docs.map(mapArticle);
+        return rankSearchResults(docs.map(mapArticle), trimmed);
       } catch (error) {
         console.error('Server-side searchArticles failed:', error);
       }
     }
-    return (await contentApi<Article[]>({ resource: 'search', q: query })) || [];
+    return (await contentApi<Article[]>({ resource: 'search', q: trimmed })) || [];
   },
 };

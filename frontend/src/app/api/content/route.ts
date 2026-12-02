@@ -3,6 +3,7 @@ import { createClient } from '@sanity/client';
 
 import { isSanityConfigured } from '@/lib/sanity';
 import type { Article, Category } from '@/lib/types';
+import { rankSearchResults } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'edge';
@@ -182,6 +183,7 @@ export async function GET(request: Request) {
       const docs = await sanityClient.fetch<SanityArticleDoc[]>(
         `*[_type == "post" && (
           title match $searchTerm ||
+          slug.current match $searchTerm ||
           excerpt match $searchTerm ||
           pt::text(body) match $searchTerm ||
           htmlContent match $searchTerm ||
@@ -190,7 +192,7 @@ export async function GET(request: Request) {
         )] | order(publishedAt desc) {${articleListProjection}}`,
         { searchTerm: `*${q}*` }
       );
-      return NextResponse.json(docs.map(mapArticle));
+      return NextResponse.json(rankSearchResults(docs.map(mapArticle), q));
     }
 
     const category = url.searchParams.get('category');

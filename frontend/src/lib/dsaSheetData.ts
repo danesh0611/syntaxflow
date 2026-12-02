@@ -116,6 +116,8 @@ export const DSA_PROBLEMS: DsaProblem[] = [
     topicName: 'Arrays & Hashing',
     pattern: 'Single Pass / Running Minimum',
     companies: ['Amazon', 'Google', 'Microsoft', 'Bloomberg'],
+    articleSlug: 'best-time-to-buy-and-sell-stock',
+    tutorialTitle: 'Best Time to Buy and Sell Stock: Brute Force & Optimal O(N) Greedy Guide (LeetCode #121)',
   },
   {
     id: 'contains-duplicate',
@@ -128,6 +130,8 @@ export const DSA_PROBLEMS: DsaProblem[] = [
     topicName: 'Arrays & Hashing',
     pattern: 'Hash Set Lookup',
     companies: ['Amazon', 'Apple', 'Microsoft'],
+    articleSlug: 'contains-duplicate',
+    tutorialTitle: 'Contains Duplicate: Brute Force to Hash Set Optimal (LeetCode #217)',
   },
   {
     id: 'product-of-array-except-self',
@@ -140,6 +144,8 @@ export const DSA_PROBLEMS: DsaProblem[] = [
     topicName: 'Arrays & Hashing',
     pattern: 'Prefix & Suffix Products',
     companies: ['Amazon', 'Meta', 'Microsoft', 'Apple'],
+    articleSlug: 'product-of-array-except-self',
+    tutorialTitle: 'Product of Array Except Self: Brute Force to O(1) Space Optimal (LeetCode #238)',
   },
   {
     id: 'maximum-subarray',
